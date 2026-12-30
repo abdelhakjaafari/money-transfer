@@ -1,40 +1,42 @@
-# Money transfer service
+# Service de transfert d'argent
 
-A backend where users send (fake) money to each other. It answers four questions that every payment system has to answer:
+[English version](README.en.md)
 
-| Question | Answer in this project |
+Un backend où les utilisateurs s'envoient de l'argent (fictif). Il répond à quatre questions que tout système de paiement doit résoudre :
+
+| Question | Réponse dans ce projet |
 |---|---|
-| What if the user clicks "Send" twice? | Each transfer carries an `Idempotency-Key`. A repeated request returns the first transfer and moves nothing. |
-| What if two transfers use the same balance at the same moment? | Both accounts are locked in PostgreSQL, always in the same order, so the balance is right and transfers cannot deadlock. |
-| What if Kafka is down? | The message is saved in the same transaction as the money (outbox pattern) and sent when Kafka is back. |
-| What if a message arrives twice? | A unique constraint makes the second copy harmless. |
+| Et si l'utilisateur clique deux fois sur « Envoyer » ? | Chaque transfert porte une clé `Idempotency-Key`. Une demande répétée renvoie le premier transfert et ne déplace rien. |
+| Et si deux transferts utilisent le même solde au même moment ? | Les deux comptes sont verrouillés dans PostgreSQL, toujours dans le même ordre : le solde reste juste et les transferts ne se bloquent pas entre eux. |
+| Et si Kafka est en panne ? | Le message est enregistré dans la même transaction que l'argent (patron outbox), puis envoyé au retour de Kafka. |
+| Et si un message arrive deux fois ? | Une contrainte d'unicité rend la deuxième copie sans effet. |
 
-## How it works
+## Fonctionnement
 
 ```
-Angular ──> Spring Boot ──> PostgreSQL: balances, ledger, outbox   (one transaction)
+Angular ──> Spring Boot ──> PostgreSQL : soldes, journal, outbox   (une seule transaction)
                                               │
-                                     outbox publisher
+                                    publication de l'outbox
                                               │
                                             Kafka ──> notifications
 ```
 
-Redis counts failed logins and blocks password guessing. Every balance change is also written in a ledger, so the sum of an account's entries is always its balance.
+Redis compte les connexions échouées et bloque les essais répétés de mots de passe. Chaque changement de solde est aussi écrit dans un journal : la somme des lignes d'un compte est toujours égale à son solde.
 
-**Built with:** Java 21, Spring Boot 4, Spring Security (JWT), PostgreSQL, Flyway, Apache Kafka, Redis, Angular, JUnit 5, Testcontainers.
+**Technologies :** Java 21, Spring Boot 4, Spring Security (JWT), PostgreSQL, Flyway, Apache Kafka, Redis, Angular, JUnit 5, Testcontainers.
 
-## Run it
+## Lancer le projet
 
-You need Java 21, Node.js 22 and Docker.
+Il faut Java 21, Node.js 22 et Docker.
 
 ```bash
 docker compose up -d
 export JWT_SECRET=$(openssl rand -hex 32)
-export ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=choose-a-password
+export ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=choisissez-un-mot-de-passe
 ./mvnw spring-boot:run
 ```
 
-In a second terminal:
+Dans un deuxième terminal :
 
 ```bash
 cd frontend
@@ -42,18 +44,18 @@ npm install
 npm start
 ```
 
-Open http://localhost:4200, create a user and open an account. Only the administrator can add money, so log in as the administrator in another window and deposit some with the account number.
+Ouvrez http://localhost:4200, créez un utilisateur et ouvrez un compte. Seul l'administrateur peut ajouter de l'argent : connectez-vous en administrateur dans une autre fenêtre et faites un dépôt avec le numéro du compte.
 
 ## API
 
-| Request | What it does |
+| Requête | Rôle |
 |---|---|
-| `POST /api/auth/register`, `POST /api/auth/login` | Create a user, get a token |
-| `POST /api/accounts`, `GET /api/accounts` | Open an account, list your accounts |
-| `GET /api/accounts/{id}/entries` | Last 50 changes of an account |
-| `POST /api/transfers` | Send money (needs the `Idempotency-Key` header) |
-| `GET /api/notifications` | Messages created from Kafka |
-| `POST /api/admin/accounts/{id}/deposits` | Add money (administrator only) |
+| `POST /api/auth/register`, `POST /api/auth/login` | Créer un utilisateur, obtenir un jeton |
+| `POST /api/accounts`, `GET /api/accounts` | Ouvrir un compte, lister ses comptes |
+| `GET /api/accounts/{id}/entries` | Les 50 derniers mouvements d'un compte |
+| `POST /api/transfers` | Envoyer de l'argent (en-tête `Idempotency-Key` obligatoire) |
+| `GET /api/notifications` | Messages créés à partir de Kafka |
+| `POST /api/admin/accounts/{id}/deposits` | Ajouter de l'argent (administrateur seulement) |
 
 ## Tests
 
@@ -61,10 +63,10 @@ Open http://localhost:4200, create a user and open an account. Only the administ
 ./mvnw test
 ```
 
-The tests call the application over HTTP with a real PostgreSQL, Kafka and Redis, started by Testcontainers. They cover ten identical requests at once, twenty transfers competing for the same balance, transfers in opposite directions, a paused Kafka and a repeated message.
+Les tests appellent l'application en HTTP avec de vrais PostgreSQL, Kafka et Redis, démarrés par Testcontainers. Ils couvrent dix demandes identiques simultanées, vingt transferts en concurrence sur le même solde, des transferts en sens opposés, une panne de Kafka et un message répété.
 
-## Limits
+## Limites
 
-- One currency per transfer: there is no exchange.
-- Deposits have no idempotency key.
-- A message that can never be processed is logged after several attempts, not stored for later.
+- Une seule devise par transfert : il n'y a pas de change.
+- Les dépôts n'ont pas de clé d'idempotence.
+- Un message impossible à traiter est signalé dans les logs après plusieurs essais, il n'est pas conservé.
