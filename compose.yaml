@@ -1,0 +1,15 @@
+# PostgreSQL, Kafka and Redis for running the application on your computer.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: transfer
+      POSTGRES_USER: transfer
+      POSTGRES_PASSWORD: transfer
+    ports: ["127.0.0.1:5432:5432"]
+  kafka:
+    image: apache/kafka-native:4.0.0
+    ports: ["127.0.0.1:9092:9092"]
+  redis:
+    image: redis:7-alpine
+    ports: ["127.0.0.1:6379:6379"]

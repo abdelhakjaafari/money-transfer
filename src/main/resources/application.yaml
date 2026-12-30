@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: money-transfer
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/transfer}
+    username: ${DB_USER:transfer}
+    password: ${DB_PASSWORD:transfer}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      timeout: 1s
+      connect-timeout: 1s
+      repositories:
+        enabled: false
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+    consumer:
+      group-id: notifications
+      auto-offset-reset: earliest
+
+app:
+  jwt-secret: ${JWT_SECRET}
+  token-lifetime: 1h
+  admin-email: ${ADMIN_EMAIL:}
+  admin-password: ${ADMIN_PASSWORD:}
+  outbox-delay: 500ms
